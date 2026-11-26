@@ -11,6 +11,8 @@ function doPost(e) {
   if (d.action === "request") return request_(d.data || {});
   if (d.action === "parent") return parent_(String(d.num || "").toUpperCase(), String(d.code || "").toUpperCase());
   if (d.action === "answer") return answer_(String(d.num || "").toUpperCase(), String(d.code || "").toUpperCase(), String(d.xid || ""), d.ans || [], +d.blur || 0);
+  if (d.action === "public") return public_();
+  if (d.action === "reqst") return reqst_(d.rids || []);
   if (d.action === "ping" && d.key === KEY) return out({ ok: true });
   if (d.key !== KEY) return out({ ok: false, err: "denied" });
   if (d.action === "push") return push_(d.events || []);
@@ -68,7 +70,7 @@ function request_(f) {
     s.appendRow([s.getLastRow(), id, Date.now(), "web", "", "req", JSON.stringify(d)]);
     sheet_("طلبات التسجيل", ["التاريخ", "الاسم", "اللقب", "تاريخ الميلاد", "اسم الأب", "الهاتف", "الولي", "البريد"])
       .appendRow([new Date(), d.name, d.surname, d.birth, d.father, d.phone, d.guardian, d.email]);
-    return out({ ok: true });
+    return out({ ok: true, rid: id });
   } finally { lock.releaseLock(); }
 }
 
@@ -162,4 +164,29 @@ function mirror_(evs) {
   });
   if (att.length) { var a = sheet_("الحضور", ["التاريخ", "الرقم", "الاسم"]); a.getRange(a.getLastRow() + 1, 1, att.length, 3).setValues(att); }
   if (fj.length) { var f = sheet_("رجال الفجر", ["التاريخ", "الوقت", "الرقم", "الاسم", "الطريقة"]); f.getRange(f.getLastRow() + 1, 1, fj.length, 5).setValues(fj); }
+}
+
+/* ---------- إضافات نوفمبر 2026 (لا تغيّر أي بيانات قائمة) ---------- */
+/* المحتوى العام للزوار: البرنامج، الحملات، مقالات المدونة. لا يحوي بيانات الطلاب */
+function public_() {
+  var evs = [];
+  rows_().forEach(function (r) {
+    var t = String(r[5]); if (t !== "prog" && t !== "camp" && t !== "post") return;
+    var d = {}; try { d = JSON.parse(r[6]); } catch (x) { return; }
+    evs.push({ id: String(r[1]), ts: r[2], type: t, d: d });
+  });
+  return out({ ok: true, events: evs });
+}
+/* حالة طلبات الحجز لهاتف الولي: يعرف رقم طلبه وحده (معرّف عشوائي) */
+function reqst_(rids) {
+  var want = {}, st = {};
+  (rids || []).slice(0, 10).forEach(function (x) { want[String(x)] = 1; });
+  rows_().forEach(function (r) {
+    var t = String(r[5]); if (t !== "req" && t !== "reqdone") return;
+    var d = {}; try { d = JSON.parse(r[6]); } catch (x) { return; }
+    if (!want[d.rid]) return;
+    if (t === "req") { if (!st[d.rid]) st[d.rid] = { st: "new" }; }
+    else st[d.rid] = { st: d.st || "new", num: d.st === "ok" ? (d.num || (st[d.rid] || {}).num || "") : "" };
+  });
+  return out({ ok: true, st: st });
 }
