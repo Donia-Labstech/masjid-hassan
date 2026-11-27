@@ -88,6 +88,11 @@ button.hz2{cursor:pointer}button.hz2:hover{transform:translateY(-1px);box-shadow
 .prizes{display:flex;flex-direction:column;gap:8px;width:min(100%,560px)}.prizes div{display:flex;justify-content:space-between;gap:10px;background:#ffffff12;border-radius:12px;padding:8px 14px;font-size:18px}
 .prizes div.now{outline:2px solid #E8C468}.prizes b{color:#E8C468}.prizes em{font-style:normal;font-family:var(--display)}
 .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 12px;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px}
+.lamp{display:inline-flex;vertical-align:middle;width:1.25em;height:1.25em}.lamp svg{width:100%;height:100%;overflow:visible}
+.lamp .glass{fill:#FFD54F;stroke:#B8892A;stroke-width:1}.lamp .base{fill:#8A7A55}.lamp .ray{stroke:#F2B705;stroke-width:1.6;stroke-linecap:round;fill:none}
+@keyframes lampGlass{0%,45%{fill:#FFD54F;filter:drop-shadow(0 0 4px #FFC107)}55%,100%{fill:#C9CFC9;filter:none}}@keyframes lampRay{0%,45%{opacity:1}55%,100%{opacity:0}}
+@media (prefers-reduced-motion:no-preference){.lamp .glass{animation:lampGlass 1.6s ease-in-out infinite alternate}.lamp .ray{animation:lampRay 1.6s ease-in-out infinite alternate}}
+nav button[data-v="draw"] i .lamp{width:20px;height:20px}
 .devt td{white-space:normal}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 .vlink{cursor:pointer;text-decoration:underline dotted}
@@ -221,7 +226,7 @@ Object.assign(A5, {
 });
 
 /* ---------- 3) القوائم والسجلات ---------- */
-const RT = { list: '👥 قائمة طلاب الفوج', att: '📋 سجل الحضور الشهري', hifz: '📖 سجل الحفظ', par: '👪 قائمة الأولياء', cert: '🏅 سجل الشهادات', draw: '🎲 سجل القرعات' };
+const RT = { list: '👥 قائمة طلاب الفوج', att: '📋 سجل الحضور الشهري', hifz: '📖 سجل الحفظ', par: '👪 قائمة الأولياء', cert: '🏅 سجل الشهادات', draw: '💡 سجل القرعات' };
 const recHead = (t, sub) => `<div class="rh"><img src="logo.webp" alt=""><div><b>${esc(MOSQUE())} · ${t}</b><small>${sub}</small></div></div>`;
 const recFoot = () => `<div class="rf"><span>حُرّر في ${fmtD(today())}</span><span>توقيع المعلم: ..................</span><span>ختم ${esc(THE())}: ..................</span></div>`;
 const lock = v => v == null || v === '' ? '' : v;
@@ -263,11 +268,12 @@ Object.assign(A5, {
 
 /* ---------- 4) القرعة الإلكترونية ---------- */
 const rnd = n => { const a = new Uint32Array(1); const lim = Math.floor(0x100000000 / n) * n; let x; do { crypto.getRandomValues(a); x = a[0]; } while (x >= lim); return x % n; };
+const LAMP = '<span class="lamp" aria-hidden="true"><svg viewBox="0 0 24 24"><g class="ray"><path d="M12 1.2v2.2M3.6 4.6l1.6 1.6M20.4 4.6l-1.6 1.6M1.2 12h2.2M20.6 12h2.2"/></g><path class="glass" d="M12 4.6a6.4 6.4 0 0 0-3.8 11.6c.6.5 1 1.2 1 2h5.6c0-.8.4-1.5 1-2A6.4 6.4 0 0 0 12 4.6z"/><path class="base" d="M9.4 19.2h5.2v1.4a1.6 1.6 0 0 1-1.6 1.6h-2a1.6 1.6 0 0 1-1.6-1.6z"/></svg></span>';
 let DR = null;
 V.draw = function () {
   if (DR) return drawStage();
   const gs = myGroups(), H2 = Object.values(S.draws).sort((a, b) => b.ts - a.ts).slice(0, 10);
-  main.innerHTML = head('🎲 القرعة الإلكترونية', 'سحب عشوائي عادل بالمناصب. تُحفظ كل قرعة في سجل بالتاريخ واسم من أجراها') +
+  main.innerHTML = head(LAMP + ' القرعة الإلكترونية', 'سحب عشوائي عادل بالمناصب. تُحفظ كل قرعة في سجل بالتاريخ واسم من أجراها') +
   `<form class="panel form" id="drf"><label class="wide">عنوان القرعة<input id="dr-t" required maxlength="80" value="قرعة ${fmtD(today())}"></label>
    <label class="wide">المناصب أو الجوائز (كل منصب في سطر، بالترتيب)<textarea id="dr-p" required style="min-height:110px">المركز الأول\nالمركز الثاني\nالمركز الثالث</textarea></label>
    <label>المشاركون<select id="dr-w"><option value="all">${isAdmin() ? 'كل الطلاب' : 'كل طلابي'}</option>${gs.map(x => `<option value="g:${x}">${esc(S.groups[x].n)}</option>`).join('')}<option value="f1">المتساوون في المركز الأول برجال الفجر</option><option value="fN">رجال الفجر حتى المركز…</option><option value="man">اختيار يدوي</option></select></label>
@@ -276,7 +282,7 @@ V.draw = function () {
    <label>الفائز مرة واحدة<select id="dr-u"><option value="1">لا يفوز الطالب بأكثر من منصب</option><option value="0">يمكن أن يفوز بأكثر من منصب</option></select></label>
    <div class="wide" id="dr-man" hidden><div class="tools" style="margin-bottom:6px"><button type="button" class="btn ghost sm" data-a="drAll">تحديد الكل</button><button type="button" class="btn ghost sm" data-a="drNone">إلغاء التحديد</button></div><div class="pick">${myStudents().sort((a, b) => a.num < b.num ? -1 : 1).map(s => `<label><input type="checkbox" value="${esc(s.num)}"> ${esc(fullName(s))} <small class="mut">${esc(gName(s.g))}</small></label>`).join('')}</div></div>
    <p class="wide mut" id="dr-c"></p>
-   <div class="wide tools"><button class="btn gold big" type="submit">🎲 ابدأ القرعة</button></div></form>
+   <div class="wide tools"><button class="btn gold big" type="submit">${LAMP} ابدأ القرعة</button></div></form>
   <div class="panel"><h3>آخر القرعات</h3>${H2.map(d => `<details class="post"><summary><span class="cat">${fmtD(d.d || dstr(new Date(d.ts)))} · ${d.pool || 0} مشاركًا · ${esc(d.pdesc || '')}${d.re ? ' · معادة' : ''}</span><h3>${esc(d.t)}</h3></summary><div class="body"><table>${(d.prizes || []).map((p, i) => `<tr><td>${esc(p)}</td><td><b>${esc(((d.res || [])[i] || {}).name || '—')}</b></td></tr>`).join('')}</table></div></details>`).join('') || '<p class="mut">لا قرعات بعد.</p>'}<div class="tools" style="margin-top:8px"><button class="btn ghost sm" data-a="drLog">🗂 سجل القرعات للطباعة</button></div></div>`;
   const pool = () => { const w = $('#dr-w').value; let L = myStudents();
     if (w.startsWith('g:')) L = L.filter(s => s.g == w.slice(2));
@@ -293,9 +299,9 @@ V.draw = function () {
 };
 function drawStage() {
   const d = DR, i = d.order[d.step], done = d.step >= d.order.length;
-  main.innerHTML = `<section class="stage" id="stage"><small>${esc(MOSQUE())} · ${fmtD(today())}</small><h2>🎲 ${esc(d.t)}</h2><p>${d.pool.length} مشاركًا · ${esc(d.pdesc)}</p>
+  main.innerHTML = `<section class="stage" id="stage"><small>${esc(MOSQUE())} · ${fmtD(today())}</small><h2>${LAMP} ${esc(d.t)}</h2><p>${d.pool.length} مشاركًا · ${esc(d.pdesc)}</p>
   <div class="roller" id="roll">${done ? 'تمّت القرعة 🌿' : 'جاهز'}</div>
-  <div class="tools" style="justify-content:center">${done ? `<button class="btn gold" data-a="drPrint">🖨 اطبع النتيجة</button><button class="btn ghost" data-a="drNew" style="color:#FFF3D6;border-color:#FFF3D6aa">قرعة جديدة</button>` : `<button class="btn gold big" data-a="drGo" id="drgo">🎲 اسحب: ${esc(d.prizes[i])}</button>`}<button class="btn ghost sm" data-a="drFull" style="color:#FFF3D6;border-color:#FFF3D6aa">⛶ ملء الشاشة</button>${done ? '' : '<button class="btn ghost sm" data-a="drStop" style="color:#FFF3D6;border-color:#FFF3D6aa">إيقاف</button>'}</div>
+  <div class="tools" style="justify-content:center">${done ? `<button class="btn gold" data-a="drPrint">🖨 اطبع النتيجة</button><button class="btn ghost" data-a="drNew" style="color:#FFF3D6;border-color:#FFF3D6aa">قرعة جديدة</button>` : `<button class="btn gold big" data-a="drGo" id="drgo">${LAMP} اسحب: ${esc(d.prizes[i])}</button>`}<button class="btn ghost sm" data-a="drFull" style="color:#FFF3D6;border-color:#FFF3D6aa">⛶ ملء الشاشة</button>${done ? '' : '<button class="btn ghost sm" data-a="drStop" style="color:#FFF3D6;border-color:#FFF3D6aa">إيقاف</button>'}</div>
   <div class="prizes">${d.prizes.map((p, k) => `<div class="${!done && k == i ? 'now' : ''}"><b>${esc(p)}</b><em>${d.res[k] ? '🏅 ' + esc(d.res[k].name) : '…'}</em></div>`).join('')}</div>
   <small>السحب عشوائي من مولّد التشفير في المتصفح، وتُحفظ النتيجة في سجل ${esc(THE())}.</small></section>`;
 }
@@ -315,11 +321,11 @@ Object.assign(A5, {
   drFull() { const s = $('#stage'); try { s.requestFullscreen && s.requestFullscreen().catch(() => {}); } catch (e) {} },
   async drStop() { const r = await ask2('<h2>إيقاف القرعة؟</h2><p class="mut">ما سُحب يبقى محفوظًا في السجل.</p>', [['ok', 'أوقفها', 'danger'], ['', 'متابعة', 'ghost']]); if (r.k != 'ok') return; DR = null; V.draw(); },
   drNew() { DR = null; V.draw(); },
-  drPrint() { const d = S.draws[DR.did]; if (!d) return; $('#print').innerHTML = recHTML({ t: '🎲 ' + d.t, sub: `${fmtD(d.d)} · ${d.pool} مشاركًا · ${d.pdesc}`, rows: [{ head: ['المنصب', 'الفائز', 'الرقم'], body: d.prizes.map((p, k) => [p, (d.res[k] || {}).name || '—', (d.res[k] || {}).num || '']) }] }); window.print(); },
+  drPrint() { const d = S.draws[DR.did]; if (!d) return; $('#print').innerHTML = recHTML({ t: '💡 ' + d.t, sub: `${fmtD(d.d)} · ${d.pool} مشاركًا · ${d.pdesc}`, rows: [{ head: ['المنصب', 'الفائز', 'الرقم'], body: d.prizes.map((p, k) => [p, (d.res[k] || {}).name || '—', (d.res[k] || {}).num || '']) }] }); window.print(); },
   drLog() { V.records.t = 'draw'; go('records'); }
 });
 { const _g = go; go = function (v) { if (v != 'draw') DR = null; // قرعة لم تكتمل تبقى في السجل بما سُحب منها
-  const r = _g(v); credit(); return r; }; }
+  const r = _g(v); credit(); const ni = document.querySelector('nav button[data-v="draw"] i'); if (ni) ni.innerHTML = LAMP; return r; }; }
 
 /* ---------- 5) الإصدار، سجل التحديثات، الأجهزة المرخصة ---------- */
 function credit() { document.querySelectorAll('.foot .credit').forEach(c => { c.innerHTML = `تطوير donialabstech · <span class="vlink" data-v="changes">الإصدار ${APPV}</span>`; }); }
@@ -429,12 +435,12 @@ Object.assign(A5, {
 /* ---------- القوائم ---------- */
 (() => {
   const ins = (L, after, item) => { if (L.some(n => n[0] == item[0])) return; const i = L.findIndex(n => n[0] == after); L.splice(i < 0 ? L.length : i + 1, 0, item); };
-  for (const r of ['admin', 'teacher']) { const L = NAV[r]; ins(L, 'exams', ['certs', '🏅', 'الشهادات', 'var(--gold)']); ins(L, 'certs', ['records', '🗂', 'السجلات', 'var(--blue)']); ins(L, 'records', ['draw', '🎲', 'القرعة', 'var(--purple)']); L.push(['changes', '🆕', 'التحديثات', 'var(--muted)']); }
+  for (const r of ['admin', 'teacher']) { const L = NAV[r]; ins(L, 'exams', ['certs', '🏅', 'الشهادات', 'var(--gold)']); ins(L, 'certs', ['records', '🗂', 'السجلات', 'var(--blue)']); ins(L, 'records', ['draw', '💡', 'القرعة', 'var(--purple)']); L.push(['changes', '🆕', 'التحديثات', 'var(--muted)']); }
   if (typeof PUBV != 'undefined') PUBV.push('changes');
 })();
 GUIDE.push(['🏅', 'الشهادات، السجلات، القرعة', [
   'الشهادات: تحددون في الإعدادات الأحزاب التي تستحق شهادة (5، 10، 20…) والختم وكأس رجال الفجر، وأسماء الموقّعين: إمام المسجد، المعلم، رئيس اللجنة الدينية. عند بلوغ الطالب إنجازًا تظهر تهنئة، وتنتقل الشهادة إلى «🏅 الشهادات» حتى تُطبع. «✔ سُلّمت سابقًا» لما سُلّم قبل المنصة.',
   'السجلات: من «🗂 السجلات» اختاروا النوع والفوج والشهر: قائمة الطلاب، الحضور الشهري، الحفظ، الأولياء، الشهادات، القرعات. «طباعة» أو «Excel».',
-  'القرعة: من «🎲 القرعة» اكتبوا المناصب سطرًا سطرًا، واختاروا المشاركين (الكل، فوج، المتساوون في رجال الفجر، أو يدويًا)، ثم «ابدأ» و«اسحب» لكل منصب. تُحفظ النتيجة في السجل باسم من أجراها.',
+  'القرعة: من «💡 القرعة» اكتبوا المناصب سطرًا سطرًا، واختاروا المشاركين (الكل، فوج، المتساوون في رجال الفجر، أو يدويًا)، ثم «ابدأ» و«اسحب» لكل منصب. تُحفظ النتيجة في السجل باسم من أجراها.',
   'ترتيب رجال الفجر: من تساوت نقاطهم في المركز نفسه والميدالية نفسها (1، 1، 2).',
   'الأجهزة المرخصة ورقم الإصدار: في «الإعدادات». الجهاز غير المربوط يظهر عليه تنبيه، لأن ما يُسجَّل فيه لا يصل إلى الأجهزة الأخرى.']]);
